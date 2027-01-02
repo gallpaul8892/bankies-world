@@ -10,11 +10,11 @@ const WHEELS = {                                                   // speeds are
   estate: { n: 'Family estate', s: 'Estate', price: 8000, bars: [4, 3], f: 'Everything in one trip, and room for the dog.', top: 20.5, acc: 8.2, turn: 4.1, grip: 18, hum: .88, cols: ['#24364f', '#b9bdc0', '#4a1a22', '#1a1c1f'] },
   taxi: { n: 'Black cab', s: 'Black cab', price: 9000, bars: [3, 5], f: 'Turns in its own length. The light on the roof works too.', top: 18.5, acc: 7.4, turn: 2.9, grip: 17, hum: .72, cols: ['#101114', '#3a1620', '#16273f', '#d8dadb'] },
   suv: { n: 'SUV', s: 'SUV', price: 10000, bars: [4, 4], f: 'Sits up high and shrugs off hills, kerbs and bad weather.', top: 20, acc: 9.2, turn: 3.9, grip: 20, hum: .78, hill: 1, cols: ['#dfe1e2', '#1f4636', '#26282c', '#7a1b1b'] },
-  sport: { n: 'Sports car', s: 'Sports car', price: 10000, bars: [5, 5], f: 'Roof down whatever the weather. Fastest thing in Duntocher.', top: 27, acc: 14.5, turn: 3.7, grip: 25, hum: 1.25, cols: ['#c4130f', '#e9b50c', '#0f4fb0', '#15171a'] },
+  sport: { n: 'Sports car', s: 'Sports car', price: 10000, bars: [5, 5], f: 'Roof down whatever the weather. Fastest thing in ' + SITE.home + '.', top: 27, acc: 14.5, turn: 3.7, grip: 25, hum: 1.25, cols: ['#c4130f', '#e9b50c', '#0f4fb0', '#15171a'] },
   pickup: { n: 'Pick-up truck', s: 'Pick-up', price: 12000, bars: [4, 3], f: 'Big wheels, open back, laughs at a steep hill.', top: 20.5, acc: 9.6, turn: 4.3, grip: 19, hum: .66, hill: 1, cols: ['#8a1a14', '#d9dbdc', '#22364a', '#3b4238'] },
   cross: { n: 'Electric crossover', s: 'Crossover', price: 14000, bars: [5, 4], f: 'No engine noise, and it flies down Craigielea.', top: 24, acc: 13.2, turn: 3.9, grip: 21, hum: .4, ev: 1, hill: 1, cols: ['#dfe3e4', '#23435f', '#1b1d20', '#7d8a86'] },
   camper: { n: 'Camper van', s: 'Camper', price: 15000, bars: [3, 3], f: 'Sleeps four. Five if somebody doesn’t mind the sink.', top: 18, acc: 6.8, turn: 4.2, grip: 16, hum: .78, cols: ['#3f7f86', '#d8c9a6', '#b8552a', '#dfe1e1'] },
-  gt: { n: 'Grand tourer', s: 'GT', price: 20000, bars: [5, 4], f: 'Long bonnet, leather seats, a growl you can hear in Faifley.', top: 29, acc: 13.8, turn: 4.0, grip: 24, hum: .95, cols: ['#0f2f24', '#8f1016', '#aeb3b6', '#141518'] }
+  gt: { n: 'Grand tourer', s: 'GT', price: 20000, bars: [5, 4], f: 'Long bonnet, leather seats, a growl you can hear in ' + SITE.far + '.', top: 29, acc: 13.8, turn: 4.0, grip: 24, hum: .95, cols: ['#0f2f24', '#8f1016', '#aeb3b6', '#141518'] }
 };
 const KINDS = Object.keys(WHEELS), isCar = k => k && k !== 'scooter', owns = k => S.own.includes(k), colOf = k => WHEELS[k].cols?.[S.paint[k] || 0] || '#238a68';
 if (S.bag < 0) { S.bag = S.got.length; if (!owns(S.ride)) S.ride = 0; }      // a game saved before there was money: what you'd found is yours to sell
@@ -149,7 +149,7 @@ function honk() { beep(); for (const n of NPC) if (!n.room && !n.away && Math.hy
 // ============================================================ buying and selling
 const SPOT = { lot: null };                                        // where the garage is, in whichever town is on
 onFest(() => { SPOT.aboard?.removeFromParent(); SPOT.aboard = null; });
-folk('Betty', 0, 0, 0, { coat: '#1f6f63', hat: 'santa', hair: '#e9e4da', long: 1, specs: 1, scarf: '#c3263f' }, ['Cafe, chemist, baker, chippy. You’ll not go hungry on this row.', 'If you’ve a thousand pounds burning a hole in your pocket, Gordon’s got scooters at the Peugeot garage.', 'I’ve wrapped eleven selection boxes the day. Eleven!']);
+folk('Betty', 0, 0, 0, { coat: '#1f6f63', hat: 'santa', hair: '#e9e4da', long: 1, specs: 1, scarf: '#c3263f' }, [SITE.dealer.row, 'If you’ve a thousand pounds burning a hole in your pocket, Gordon’s got scooters at ' + SITE.dealer.at + '.', 'I’ve wrapped eleven selection boxes the day. Eleven!']);
 folk('Gordon', 0, 0, 0, { coat: '#1d2a48', hat: 'none', hair: '#4a2f22', scarf: '#c3263f', trim: '#1d2a48' }, ['Evening! Have a look round.'], { id: 'lot' });
 let cashT = 0;
 { // a lit board for the garage, so it can be found from across the road
@@ -196,7 +196,7 @@ function take(c) { S.picked.push(c.k); S.cash += WORTH; save(); ding([784, 988, 
 function purse() { $('#num').textContent = gbp(S.cash); }
 function welcome() {                                                 // £500 for turning up, once; anybody who still had things to sell from before is paid for them too
   if (S.hello) return; S.hello = 1; const was = S.got.length || S.sold || S.cash || S.own.length, old = Math.max(0, S.bag) * 500; if (S.got.includes(11)) S.quiz = 1; S.bag = 0; S.cash += 500 + old; save(); hud();
-  popup(was ? { icon: 'pound', h: `£${(500 + old).toLocaleString('en-GB')} for you`, p: `There’s nothing to sell any more. Cash lies about the streets in bundles of ${gbp(WORTH)}, and you spend it at the Peugeot garage. Here’s £500 to start${old ? `, plus ${gbp(old)} for what you hadn’t sold` : ''}.`, b: [['Thanks', null]] } : { icon: 'pound', h: 'Here’s £500 to start', p: `Look for the gold lights: there’s a ${gbp(WORTH)} bundle under each one, and a dozen of them are close by. £1,000 buys you a scooter.`, b: [['Start looking', null]] });
+  popup(was ? { icon: 'pound', h: `£${(500 + old).toLocaleString('en-GB')} for you`, p: `There’s nothing to sell any more. Cash lies about the streets in bundles of ${gbp(WORTH)}, and you spend it at ${SITE.dealer.at}. Here’s £500 to start${old ? `, plus ${gbp(old)} for what you hadn’t sold` : ''}.`, b: [['Thanks', null]] } : { icon: 'pound', h: 'Here’s £500 to start', p: `Look for the gold lights: there’s a ${gbp(WORTH)} bundle under each one, and a dozen of them are close by. £1,000 buys you a scooter.`, b: [['Start looking', null]] });
 }
 // ---- pop-ups wait their turn: never on top of a chat, a map or a fade
 const POPS = []; function popup(o) { POPS.push(o); }
@@ -205,10 +205,10 @@ const guideTo = w => { const p = SPOT[w]; if (!p) return; target = { x: p.x, z: 
 function moneyStep() {
   if (playing && !talk && !show && !sheet && !busy && !REAL.busy && !pl.sled && !eve) {
     if (POPS.length) return openPop(POPS.shift()); const T = S.told, go = (w, t) => [['Take me there', () => takeTo(w)], ['Show me the way', () => guideTo(w), 1], [t || 'Later', null, 1]];
-    if (S.cash >= 1000 && !T.buy && !pl.room) { T.buy = 1; save(); popup({ icon: 'pound', h: `You’ve got ${gbp(S.cash)}`, p: owns('scooter') ? 'Gordon at the Peugeot garage in Hardgate has cars from £4,000.' : `That’s enough for the electric scooter. Gordon has one ready at the Peugeot garage in Hardgate. ${S.cash < 4000 ? 'Keep picking up cash and you can have a car: they start at £4,000.' : 'You can afford a car as well!'}`, b: go('lot') }); for (const k of KINDS) if (S.cash >= WHEELS[k].price) T[k] = 1; save(); }
+    if (S.cash >= 1000 && !T.buy && !pl.room) { T.buy = 1; save(); popup({ icon: 'pound', h: `You’ve got ${gbp(S.cash)}`, p: owns('scooter') ? `Gordon at ${SITE.dealer.full} has cars from £4,000.` : `That’s enough for the electric scooter. Gordon has one ready at ${SITE.dealer.full}. ${S.cash < 4000 ? 'Keep picking up cash and you can have a car: they start at £4,000.' : 'You can afford a car as well!'}`, b: go('lot') }); for (const k of KINDS) if (S.cash >= WHEELS[k].price) T[k] = 1; save(); }
     else { const can = KINDS.filter(k => T.buy && k !== 'scooter' && S.cash >= WHEELS[k].price && !owns(k)); if (can.some(k => !T[k]) && !pl.room) {        // name the best one the money will buy
       const best = can.filter(k => WHEELS[k].price === Math.max(...can.map(q => WHEELS[q].price))), two = best.length > 1, k = best[0], car = Object.fromEntries(KINDS.map(q => [q, `the ${WHEELS[q].n.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}`]));
-      can.forEach(q => T[q] = 1); save(); popup({ icon: k, h: `You’ve got ${gbp(S.cash)}`, p: `That’s enough for ${two ? 'the SUV or the sports car' : car[k]}. ${two ? 'They’re' : 'It’s'} waiting for you at the Peugeot garage.`, b: go('lot') }); } }
+      can.forEach(q => T[q] = 1); save(); popup({ icon: k, h: `You’ve got ${gbp(S.cash)}`, p: `That’s enough for ${two ? 'the SUV or the sports car' : car[k]}. ${two ? 'They’re' : 'It’s'} waiting for you at ${SITE.dealer.at}.`, b: go('lot') }); } }
   }
   if ((cashT -= 1) < 0) { cashT = 30; const c = KINDS.some(k => !owns(k) && S.cash >= WHEELS[k].price); if (SPOT.lot?.beam) SPOT.lot.beam.visible = c && Math.hypot(SPOT.lot.x - pl.x, SPOT.lot.z - pl.z) > 11; }
 }
@@ -229,13 +229,13 @@ function buy(k) { S.cash -= WHEELS[k].price; S.own.push(k); S.told[k] = 1; save(
 // ---- choosing: the Vehicle button
 const low = k => WHEELS[k].s.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
 function choose(k) {
-  if (busy || show) return; if (pl.room) return toast('That’ll have to wait until you’re outside.', 2.4); if (k && !owns(k)) { const p = WHEELS[k].price; const m = S.cash >= p ? `The ${low(k)} is ${gbp(p)}, and you’ve got enough. See Gordon at the Peugeot garage.` : `The ${low(k)} is ${gbp(p)} at the Peugeot garage. That’s ${gbp(p - S.cash)} to go.`; if (sheet?.id === 'pick') $('#pick p').textContent = m; else toast(m, 3.2); return; } dismount(); const was = S.ride; if (was === k) return; if (CAR.on && k !== CAR.kind) getOut(isCar(k) || k === 'scooter'); if (isCar(k) && CAR.parked && CAR.kind !== k) { CAR.parked = false; if (CAR.body) CAR.body.G.visible = false; }
+  if (busy || show) return; if (pl.room) return toast('That’ll have to wait until you’re outside.', 2.4); if (k && !owns(k)) { const p = WHEELS[k].price; const m = S.cash >= p ? `The ${low(k)} is ${gbp(p)}, and you’ve got enough. See Gordon at ${SITE.dealer.at}.` : `The ${low(k)} is ${gbp(p)} at ${SITE.dealer.at}. That’s ${gbp(p - S.cash)} to go.`; if (sheet?.id === 'pick') $('#pick p').textContent = m; else toast(m, 3.2); return; } dismount(); const was = S.ride; if (was === k) return; if (CAR.on && k !== CAR.kind) getOut(isCar(k) || k === 'scooter'); if (isCar(k) && CAR.parked && CAR.kind !== k) { CAR.parked = false; if (CAR.body) CAR.body.G.visible = false; }
   setRide(k || 0); ding(k ? [392, 587, 880] : [587, 392], .06, .08); if (k === 'scooter' && !S.rode) { S.rode = 1; save(); toast(touch ? 'Left stick up to go, down to brake or reverse. Right stick to steer.' : 'W to go, S to brake or reverse. It steers where you look.', 5); }
 }
 function openPick() {
   if (busy || show || talk) return; if (pl.room) return toast(S.ride ? `Your ${low(S.ride)}’s waiting outside.` : 'Not in here. Choose once you’re outside.', 2.4); sheet = $('#pick'); sheet.hidden = false; keys.clear(); letGo(); document.exitPointerLock?.(); const L = $('#pick .opts'); L.replaceChildren();
   for (const k of ['walk', ...KINDS.filter(owns), ...KINDS.filter(q => !owns(q))]) { const b = document.createElement('button'), q = k === 'walk', have = q || owns(k), now = q ? !S.ride : S.ride === k; b.innerHTML = icon(k, 40); const n = document.createElement('b'), s = document.createElement('i'); n.textContent = q ? 'On foot' : WHEELS[k].s; s.textContent = now ? 'Now' : have ? (q ? 'Walk or run' : 'Yours') : gbp(WHEELS[k].price); b.append(n, s); b.className = have ? '' : 'locked'; b.setAttribute('aria-pressed', String(now)); b.onclick = () => { if (have) closeSheet(); choose(q ? 0 : k); }; L.append(b); }
-  $('#pick p').textContent = S.own.length === KINDS.length ? by('All yours. Which one tonight?', 'All yours. Which one today?') : `You’ve got ${gbp(S.cash)}. New ones are at the Peugeot garage in Hardgate.`; if (!touch) L.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+  $('#pick p').textContent = S.own.length === KINDS.length ? by('All yours. Which one tonight?', 'All yours. Which one today?') : `You’ve got ${gbp(S.cash)}. New ones are at ${SITE.dealer.full}.`; if (!touch) L.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
 }
 // ---- where Betty and Gordon stand
 function placeFolk() {

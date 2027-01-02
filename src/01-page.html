@@ -2,8 +2,8 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Bankies World</title>
-<meta name="claude:search" content="Bankies World: a 3D open-world game of Clydebank, street by street. Walk, ride a scooter or drive the real streets of Duntocher, Hardgate, Faifley, Parkhall, Kilbowie, the town centre and Dalmuir, by day or, in December, on a snowy Christmas Eve. Visit the pubs, shops, churches and landmarks, pick up cash around the streets and buy a scooter, then a car. Plays with touch, or keyboard and mouse.">
+<title>{{name}}</title>
+<meta name="claude:search" content="{{about}}">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b1a4b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Grenze+Gotisch:wght@600;800&display=swap">
@@ -41,12 +41,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .credit a{color:inherit}
 </style>
 <section id="title" class="solid">
-  <header><h1>Bankies World</h1><p class="sub" id="tag">Clydebank, street by street</p></header>
+  <header><h1>{{name}}</h1><p class="sub" id="tag">{{tag}}</p></header>
   <div id="foot">
     <div id="loading"><div id="loadtxt">Laying the streets…</div><div id="bar" style="margin-top:8px"><i></i></div></div>
     <div id="startrow" hidden><button class="big" id="start">Start walking</button><button class="quiet" id="fresh" hidden>Start again</button></div>
     <p class="hint" id="howto" hidden></p>
-    <p class="credit">Streets based on <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap data, © OpenStreetMap contributors</a>, squeezed a bit for walking. Heights from Copernicus data and the Scottish Government’s laser survey (Open Government Licence), some via <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+    <p class="credit">{{credit}}</p>
   </div>
 </section>
 
@@ -70,15 +70,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <dialog id="coffee" aria-labelledby="coffeeh">
   <svg width="58" height="54" viewBox="0 0 58 54" fill="none" stroke="#8d1737" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21h32v14a13 13 0 0 1-13 13h-6A13 13 0 0 1 9 35z" fill="#ffc862"/><path d="M41 25h4a6.500 6.500 0 0 1 0 13h-4.500"/><path d="M18 13c-2.500-3 2.500-5 0-8.500M26 13c-2.500-3 2.500-5 0-8.500M34 13c-2.500-3 2.500-5 0-8.500"/></svg>
   <h2 id="coffeeh" tabindex="-1" autofocus>Buy me a coffee?</h2>
-  <p>Bankies World is free to play. If you’re enjoying it, you can send me £2 for a coffee.</p>
+  <p>{{name}} is free to play. If you’re enjoying it, you can send me £2 for a coffee.</p>
   <p class="opt">It’s completely optional. Please only send it if you can comfortably afford it. You get the same game either way.</p>
-  <div class="two"><button type="button" class="no">No thanks, just play</button><a class="yes" href="https://monzo.me/paulgerardgallagher/2.00?h=WBWfQu" target="_blank" rel="noopener">Send £2</a></div>
+  <div class="two"><button type="button" class="no">No thanks, just play</button><a class="yes" href="{{coffee}}" target="_blank" rel="noopener">Send £2</a></div>
   <small>Send £2 opens Monzo in a new tab.</small>
   <button type="button" class="never">Don’t show this again</button>
 </dialog>
 <script>
 (() => {                                                          // asked once each time the game is opened, until someone says not to
-  const d = document.getElementById('coffee'), K = 'bankies-coffee'; let off = !!window.__TEST; try { off ||= localStorage.getItem(K) === 'no'; } catch (e) { }
+  const d = document.getElementById('coffee'), K = '{{coffeeKey}}'; let off = !!window.__TEST; try { off ||= localStorage.getItem(K) === 'no'; } catch (e) { }
   const shut = () => { if (d.close) d.close(); else d.removeAttribute('open'); };
   d.querySelector('.no').onclick = shut; d.querySelector('.yes').onclick = () => setTimeout(shut, 300); d.querySelector('.never').onclick = () => { try { localStorage.setItem(K, 'no'); } catch (e) { } shut(); };
   d.addEventListener('keydown', e => e.stopPropagation());
@@ -345,7 +345,7 @@ body.real #fade{background:#070b14}
     <div class="row"><span>Graphics</span><div class="seg" id="sq"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Light</button></div></div>
     <div class="row"><span>Traffic</span><div class="seg" id="straf"><button data-v="1">Normal</button><button data-v="0.5">Light</button><button data-v="0">None</button></div></div>
     <div class="row"><span>Look speed</span><div class="seg" id="slook"><button data-v="0.7">Slow</button><button data-v="1">Normal</button><button data-v="1.5">Fast</button></div></div>
-    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="xmnote" hidden>The snowy night and the drawn village come out from 1 December to Boxing Day.</p><p id="realnote">Duntocher, Hardgate, Faifley and Clydebank down to the river, by day, or on a snowy Christmas Eve in December. The rest of Clydebank is on its way. It loads as you walk: about 20 MB to start, then more as you go, so Wi-Fi is best. Streets and buildings © OpenStreetMap contributors. Hill heights from EU-DEM (Copernicus). Surfaces, leaves, sky and the furniture indoors come from Poly Haven and ambientCG, free for anyone to use.</p></div>
+    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="xmnote" hidden>The snowy night and the drawn village come out from 1 December to Boxing Day.</p><p id="realnote">{{note}}</p></div>
     <div class="row"><span>Something wrong?</span><button class="rp" id="setbug">Report a problem</button></div>
     <p id="keyhelp"></p>
   </div>

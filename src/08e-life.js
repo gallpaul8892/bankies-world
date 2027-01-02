@@ -4,8 +4,8 @@
 const LIFE = { on: false, places: [], stage: null };
 {
   const KEYS = { 'Pip the elf': ['pip'], Moira: ['cocoa', null], 'Big Tam': ['tablet'], 'Wee Jamie': ['jamie'], Davie: ['davie'], Isla: ['isla'], 'Mr Murray': ['murray'], Eilidh: ['eilidh'], Rab: ['rab'], Skye: ['skye', 'skye2'], Finn: ['finn'], Callum: ['callum'], 'Mrs Docherty': ['docherty'], Senga: ['senga'], Archie: ['archie', 'archie2'], 'Big Rab': ['bigrab'], Jeanette: ['jeanette'], Betty: ['betty'], Gordon: ['gordon'], 'Father Pat': ['pat'], 'Professor Laird': ['laird'], 'Carol singer': ['carol0', 'carol1', 'carol2', 'carol3', 'carol4', 'choir0', 'choir1', 'choir2', 'choir3'] };
-  const STREETS = ['Dumbarton Road', 'Glasgow Road', 'Dumbarton Road', 'Chapel Road', 'Beeches Road', 'Faifley Road', 'Kilbowie Road', 'Duntiglennan Road', 'Craigielea Road', 'Faifley Road', 'Dumbarton Road', 'Roman Road', 'Breval Crescent', 'Beeches Avenue', 'Cochno Road', 'Glasgow Road', 'Faifley Road', 'Abbeylands Road', 'Lennox Drive', 'Swallow Road', 'Langfaulds Crescent', 'Watchmeal Crescent', 'Craigs Avenue', 'Farm Road'];
-  const LABEL = { dunti: 'Go into the Dunti', tavern: 'Go into the Tavern', glenhead: 'Go into the Glenhead', goldenhill: 'Go into the Goldenhill', church: 'Go into St Mary’s', trinity: 'Go into the church', kirk: 'Go into the church', joseph: 'Go into St Joseph’s', club: 'Go into the club' };
+  const STREETS = SITE.streets || ['Dumbarton Road', 'Glasgow Road', 'Dumbarton Road', 'Chapel Road', 'Beeches Road', 'Faifley Road', 'Kilbowie Road', 'Duntiglennan Road', 'Craigielea Road', 'Faifley Road', 'Dumbarton Road', 'Roman Road', 'Breval Crescent', 'Beeches Avenue', 'Cochno Road', 'Glasgow Road', 'Faifley Road', 'Abbeylands Road', 'Lennox Drive', 'Swallow Road', 'Langfaulds Crescent', 'Watchmeal Crescent', 'Craigs Avenue', 'Farm Road'];
+  const LABEL = { dunti: 'Go into the Dunti', tavern: 'Go into the Tavern', glenhead: 'Go into the Glenhead', goldenhill: 'Go into the Goldenhill', church: 'Go into St Mary’s', trinity: 'Go into the church', kirk: 'Go into the church', joseph: 'Go into St Joseph’s', club: 'Go into the club', ...SITE.doorNames };
   let T = null, doors = null, own = null, shadeM = null; const cell = (x, z) => Math.floor(x / 8) * 8192 + Math.floor(z / 8);
   LIFE.doorOf = {}; LIFE.homes = [];
   function build() {
@@ -39,12 +39,12 @@ const LIFE = { on: false, places: [], stage: null };
     for (const n of NPC) {
       if (n.room) continue; const g = n.p.grp; own.npc.push([n, { x: n.x, z: n.z, yaw: n.yaw, walk: n.walk, fy: n.fy, away: n.away, sc: g.scale.x, parent: g.parent }]); n.fy = undefined;
       if (n.walk) { const c = paths(STREETS[w % STREETS.length], w), pts = []; for (let i = 0; i < c.length; i += 2) pts.push([c[i], c[i + 1]]); const p = new Path(pts, 3), len = p.len; n.walk = { path: p, off: 0, a0: .5, a1: len - .5, v: n.walk.v * .78, s: len * (.15 + .7 * hash2(w, 7)), dir: w % 2 ? 1 : -1 }; w++; }
-      else { const k = keys[n.key]?.shift(), q = k && P[k]; if (!q || n.gone) { n.away = true; g.visible = false; continue; } n.x = q[0]; n.z = q[1]; n.yaw = n.home = q[2]; g.rotation.y = q[2]; }
+      else { const k = keys[n.key]?.shift(), q = n.at || k && P[k]; if (!q || n.gone) { n.away = true; g.visible = false; continue; } n.x = q[0]; n.z = q[1]; n.yaw = n.home = q[2]; g.rotation.y = q[2]; }
       g.scale.setScalar(g.scale.x * .8); tint(n.p); n.p.sh ??= shade(g); n.p.sh.visible = true; RS.add(g); own.moved.push(g);
     }
-    { const q = P.dog, d = dog; own.dog = [d.x, d.z, d.yaw]; d.follow = false; Object.assign(d, { x: q[0], z: q[1], yaw: q[2] }); d.grp.scale.setScalar(.8); tint(d); shade(d.grp); RS.add(d.grp); own.moved.push(d.grp); }
-    { const q = P.sled; own.sleds ??= [[0, 0, .3], [1.3, .5, 1.1], [-1.1, .7, -.4]].map(([a, b, r]) => { const m = new THREE.Mesh(sled.geo, M.solid); m.position.set(q[0] + a, REAL.ground(q[0] + a, q[1] + b) + .02, q[1] + b); m.rotation.y = r; m.scale.setScalar(.8); return m; }); for (const m of own.sleds) { m.visible = fest; RS.add(m); own.moved.push(m); } }
-    const t = LIFE.tree = { x: P.tree?.[0] ?? P.pip[0] - 2, z: P.tree?.[1] ?? P.pip[1] - 2 }; t.y = REAL.ground(t.x, t.z);
+    { const q = SITE.dog || P.dog, d = dog; own.dog = [d.x, d.z, d.yaw]; d.follow = false; Object.assign(d, { x: q[0], z: q[1], yaw: q[2] }); d.grp.scale.setScalar(.8); tint(d); shade(d.grp); RS.add(d.grp); own.moved.push(d.grp); }
+    { const q = P.sled; own.sleds ??= !q ? [] : [[0, 0, .3], [1.3, .5, 1.1], [-1.1, .7, -.4]].map(([a, b, r]) => { const m = new THREE.Mesh(sled.geo, M.solid); m.position.set(q[0] + a, REAL.ground(q[0] + a, q[1] + b) + .02, q[1] + b); m.rotation.y = r; m.scale.setScalar(.8); return m; }); for (const m of own.sleds) { m.visible = fest; RS.add(m); own.moved.push(m); } }
+    const t = LIFE.tree = { x: (SITE.tree || P.tree || P.pip)[0], z: (SITE.tree || P.tree || P.pip)[1] }; t.y = REAL.ground(t.x, t.z);
     for (const id in LIFE.doorOf) { own.door[id] = roomDoors[id]; roomDoors[id] = LIFE.doorOf[id]; if (rooms['r' + id]) roomDoors['r' + id] = LIFE.doorOf[id]; }
     LIFE.places = REAL.places().map(p => ({ ...p, x: p.real[0], z: p.real[1], r: Math.min(p.r ?? 8, 13) })); LIFE.scene(RS); target = null; placeNow = null;
   };
