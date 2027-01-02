@@ -174,15 +174,16 @@ def flat7(c, R, n, brown, y=None, open_=None, hips=(1, 1)):
             for j in range(n):
                 v = lo + .25 + j * fh + .85; w = 2.1 if big else 1.15
                 if open_ and q is open_[0](f) and j == 0 and open_[1] - 1.2 < x < open_[2] + 1.2: continue
+                if open_ and len(open_) > 3 and q is open_[3](f) and j == 0 and q.W - open_[2] - 1.2 < x < q.W - open_[1] + 1.2: continue
                 if c.open(q, x, v + .5, .8): window(c, q, x - w / 2, v, w, 1.25, 'win2' if not big else 'win3', 'live' if big else 'kit', GFR, GBF)
-            if big and not (open_ and q is open_[0](f)) and c.open(q, x, lo + 1, 1.2):          # the little tiled hood over the ground-floor windows
+            if big and not (open_ and (q is open_[0](f) or len(open_) > 3 and q is open_[3](f))) and c.open(q, x, lo + 1, 1.2):          # the little tiled hood over the ground-floor windows
                 z = [q.P(x - 1.5, lo + 2.55, .85), q.P(x + 1.5, lo + 2.55, .85), q.P(x + 1.0, lo + 3.0, 0), q.P(x - 1.0, lo + 3.0, 0)]; W.poly('tile', z, GTL, dens=6, two=True); [W.poly('tile', t, GTL, dens=6, two=True) for t in ([q.P(x - 1.5, lo + 2.55, .85), z[3], q.P(x - 1.5, lo + 2.55, 0)], [q.P(x + 1.5, lo + 2.55, .85), z[2], q.P(x + 1.5, lo + 2.55, 0)])]; q.box('trim', x - 1.5, x + 1.5, lo + 2.42, lo + 2.55, .0, .86, GFR, .2, 'flrb', dens=5)
     if open_:                                                                  # the way through to the car park behind
-        q = open_[0](f); u0, u1 = open_[1:3]; h = lo + 3.0; q.holes.append((u0, 0, u1, h)); dp = 6.; P = q.P; [W.poly('brick', z, GBF, dirt=.6, dens=5, two=True) for z in ([P(u0, 0, 0), P(u0, h, 0), P(u0, h, -dp), P(u0, 0, -dp)], [P(u1, 0, 0), P(u1, h, 0), P(u1, h, -dp), P(u1, 0, -dp)])]; W.poly('plain', [P(u0, h, 0), P(u1, h, 0), P(u1, h, -dp), P(u0, h, -dp)], (.35, .35, .34), dens=4, two=True); W.poly('plain', [P(u0, 0, -dp), P(u1, 0, -dp), P(u1, h, -dp), P(u0, h, -dp)], (.10, .12, .08), dens=4); W.poly('plain', up_([P(u0, lo + .03, .1), P(u1, lo + .03, .1), P(u1, lo + .03, -dp), P(u0, lo + .03, -dp)]), (.09, .09, .092), dens=4)
+        q = open_[0](f); u0, u1 = open_[1:3]; h = lo + 3.0; q.holes.append((u0, 0, u1, h)); thru = len(open_) > 3; dp = t1 - t0 if thru else 6.; P = q.P; thru and open_[3](f).holes.append((q.W - u1, 0, q.W - u0, h)); [W.poly('brick', z, GBF, dirt=.6, dens=5, two=True) for z in ([P(u0, 0, 0), P(u0, h, 0), P(u0, h, -dp), P(u0, 0, -dp)], [P(u1, 0, 0), P(u1, h, 0), P(u1, h, -dp), P(u1, 0, -dp)])]; W.poly('plain', [P(u0, h, 0), P(u1, h, 0), P(u1, h, -dp), P(u0, h, -dp)], (.35, .35, .34), dens=4, two=True); thru or W.poly('plain', [P(u0, 0, -dp), P(u1, 0, -dp), P(u1, h, -dp), P(u0, h, -dp)], (.10, .12, .08), dens=4); thru or W.poly('plain', up_([P(u0, lo + .03, .1), P(u1, lo + .03, .1), P(u1, lo + .03, -dp), P(u0, lo + .03, -dp)]), (.09, .09, .092), dens=4)
     fin(f); L, D = a1 - a0, t1 - t0; al = L >= D; m = min(L, D); F = f[0] if al else f[3]; rs = m / 2 * .55; roof(c, F, m, e, rs, .55, .1, 'tile', GTL, hip=tuple(m * .5 if h else 0 for h in hips), vcol=GFR); [gutter(c, q, -.5, q.W + .5, e - .55 * .55, .55, GFR) for q in f]; return f, y, lo
 def l_goldc(c):
     c.b = dict(c.b, rc=None); y = min(q[2] for q in c.b['seg'])
-    if c.b['id'] == 1164910163: flat7(c, (7.4, 20.8, -6.2, 6.2), 3, 0, y); flat7(c, (-20.8, -6.9, -4.3, 7.95), 3, 1, y); flat7(c, (-7.7, 7.6, -7.95, 4.8), 4, 1, y, (lambda f: f[2], 10.85, 14.5)); return c
+    if c.b['id'] == 1164910163: flat7(c, (7.4, 20.8, -6.2, 6.2), 3, 0, y); flat7(c, (-20.8, -6.9, -4.3, 7.95), 3, 1, y); flat7(c, (-7.7, 7.6, -7.95, 4.8), 4, 1, y, (lambda f: f[2], 9.7, 13.9, lambda f: f[0])); return c
     for i, R in enumerate(sorted(c.R, key=lambda q: -(q[1] - q[0]) * (q[3] - q[2]))): (R[1] - R[0]) * (R[3] - R[2]) > 20 and flat7(c, R, 3, i == 0, y)
     return c
 def l_stewc(c):

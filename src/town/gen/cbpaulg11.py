@@ -27,4 +27,4 @@ def paulpre(s):
     _pre111(s); yardpre(s); GRM.intersects(s.big) and s.surf.append(('grass', GRM.buffer(-.12), (.088, .115, .038), 2))
 def paulthings(s):
     _things111(s); yardthings(s); near = lambda q, k=6: LineString(q).buffer(k).intersects(s.box); A = lambda q: [np.array(p) for p in q]
-    for q in (RADW, RADV): near(q) and _wal8(s, A(q), 1.15, .34, 'brick', (.200, .085, .060), (.40, .385, .34))
+    for q in (RADW, RADV): near(q) and [_wal8(s, A(list(z.coords)), 1.15, .34, 'brick', (.200, .085, .060), (.40, .385, .34)) for z in (lambda g: getattr(g, 'geoms', [g]))(offroad(LineString(q)))]

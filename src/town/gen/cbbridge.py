@@ -140,8 +140,17 @@ def twindeck(s):
     for i in (0, 6): a, c = L[0][i], L[-1][i]; v = [(a[0], a[1] - 2.2, a[2]), (c[0], c[1] - 2.2, c[2]), (c[0], c[1], c[2]), (a[0], a[1], a[2])]; [W.poly('rubble2', z, (.22, .18, .135), None, .7, dens=4) for z in (v, v[::-1])]
 def _twindecks():
     L = [cbdeck.twin(n) for n in range(cbdeck.TWN + 1)]; return [dict(p=[[round((u + v) / 2, 2) for u, v in zip(p, q)] for p, q in zip(a, c)], w=.95 if j in (0, cbdeck.TWN - 1) else 1.6, k='road', r=.8) for j, (a, c) in enumerate(zip(L, L[1:]))]
+def _erskdecks():
+    """the Erskine Bridge: each half of it, from the edge of the town out over the river"""
+    if 'ERS' not in globals(): return []
+    o = []
+    for g in (1, -1):
+        p = []
+        for t in np.linspace(0, EL, int(EL / 6) + 1): c, u, n = _ef(float(t)); q = c + n * g * 8.8 * S; p.append([round(float(q[0]), 2), round(ey(float(t)) + .02, 2), round(float(q[1]), 2)])
+        o.append(dict(p=p, w=round(6.5 * S, 2), k='road', r=round(4.2 * S, 2)))
+    return o
 def deckdata():
     """for the game: decks people and cars can go over"""
-    return ([] if not any(b['id'] in cbdeck.TWIN for b in SP.BRIDGES) else _twindecks()) + [dict(p=[[round(float(p[0]), 2), round(float(y), 2), round(float(p[1]), 2)] for t, p, n, y in _sect(b)], w=round(min(b['half'], 1.0) if b['k'] == 'foot' and not b.get('wide') else b['half'], 2), k=b['k'], r=round(float(b['w']), 2)) for b in SP.BRIDGES if b['k'] != 'rail' and b['id'] not in cbdeck.TWIN]
+    return _erskdecks() + ([] if not any(b['id'] in cbdeck.TWIN for b in SP.BRIDGES) else _twindecks()) + [dict(p=[[round(float(p[0]), 2), round(float(y), 2), round(float(p[1]), 2)] for t, p, n, y in _sect(b)], w=round(min(b['half'], 1.0) if b['k'] == 'foot' and not b.get('wide') else b['half'], 2), k=b['k'], r=round(float(b['w']), 2)) for b in SP.BRIDGES if b['k'] != 'rail' and b['id'] not in cbdeck.TWIN]
 BRT = STRtree([b['l'].buffer(b['half'] + 3) for b in SP.BRIDGES])
 def bridges(s): [bridge(s, SP.BRIDGES[i]) for i in BRT.query(s.box)]

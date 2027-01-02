@@ -103,6 +103,18 @@ def _repad(ids, x0, z0, x1, z1):
     for b in sorted(B_, key=lambda b: -b['seg'][0][2]): m = cxy(b['poly'].buffer(.9), gx, gz) & ~cxy(hard, gx, gz); h[m] = b['seg'][0][2]; fix |= m
     for _ in range(900): n = h.copy(); n[1:-1, 1:-1] = (h[:-2, 1:-1] + h[2:, 1:-1] + h[1:-1, :-2] + h[1:-1, 2:]) / 4; h = np.where(fix, h, n)
     H[sl] = h.astype(H.dtype)
+def _cutting(ids, x0, x1, flat=4.95, run=1.5):
+    """Station Road runs in a cutting between two concrete walls: the pavements are level with the road, and the bank begins behind the walls"""
+    for r in ROADS:
+        if r['id'] not in ids: continue
+        l = LineString(np.array(r['line'].coords)[:, :2]); b = l.buffer(flat + run + 1).bounds
+        for j in range(int(b[1] - HZ), int(b[3] - HZ) + 2):
+            for i in range(int(b[0] - HX), int(b[2] - HX) + 2):
+                p = Point(i + HX, j + HZ); d = l.distance(p)
+                if d > flat + run or not x0 < p.x < x1: continue
+                q = l.interpolate(l.project(p)); u, v = q.x - HX, q.y - HZ; m, n = int(u), int(v); u -= m; v -= n; c = (H0_[n, m] * (1 - u) + H0_[n, m + 1] * u) * (1 - v) + (H0_[n + 1, m] * (1 - u) + H0_[n + 1, m + 1] * u) * v
+                if H[j, i] > c + .03: H[j, i] = c + .03 + (H[j, i] - c - .03) * max(0., (d - flat) / run)
+H0_ = H.copy(); _cutting((412510502,), -1608, -1512); del H0_
 _repad((1389917115, 1389917116, 9100000101, 9100000102, 9100000103, 9100000104, 9100000105, 9100000106), -1722, 222, -1632, 292)
 _SW, _ST = SHELF['wall'], SHELF['ter']; from shapely import prepare as _prep; _prep(_ST); _SB = (418, -112, 504, -62)
 _WL = [(_SW, _ST, _SB)] + [(l, t, (l.bounds[0] - 1.6, l.bounds[1] - 1.6, l.bounds[2] + 1.6, l.bounds[3] + 1.6)) for l, t, *_ in TWALL]; [_prep(t) for _, t, _ in _WL]

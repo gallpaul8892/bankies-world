@@ -90,7 +90,9 @@ def _polys():
     return dict(ROAD=ROAD, WALK=walk, PATH=P1, TRAIL=P2, paths=paths, BL=bl)
 P = cached('polys', _polys)
 # ---- streets that the pictures show wider between the kerbs than the map's lanes suggest: id -> half the width in metres, and points for the middle of the road between its two ends (None: as mapped)
-WIDER = {45392377: (4.75, [(881.2, 2131.9), (943.6, 2186.3)]), 97696451: (4.75, [(953.6, 2194.9), (1020.6, 2254.9)]), 85257414: (4.3, None), 28842300: (4.2, None), 45392376: (4.4, [(862.3, 2122.6), (848.7, 2138.4), (843.0, 2144.6)]), 45392378: (4.0, None)}
+WIDER = {45392377: (4.75, [(881.2, 2131.9), (943.6, 2186.3)]), 97696451: (4.75, [(953.6, 2194.9), (1020.6, 2254.9)]), 85257414: (4.3, None), 28842300: (4.2, None), 45392376: (4.4, [(862.3, 2122.6), (848.7, 2138.4), (843.0, 2144.6)]), 45392378: (4.0, None),
+         97696450: (2.9, [(771.0, 1863.2), (774.6, 1855.0), (779.1, 1846.8), (781.8, 1838.8), (784.0, 1835.2), (787.4, 1834.1), (794.2, 1837.4), (803.6, 1842.7), (812.3, 1847.6), (828.0, 1855.8)]),      # Richmond Street goes round the end of the terrace, not through it
+         124721767: (2.3, [(221.0, 142.8), (224.4, 150.6), (226.9, 156.5)])}      # and Old Mill Court in under its pend
 # ---- kerb lines read off air pictures pulled out straight along the road: id -> (distance along in map units, left kerb, right kerb in metres off the mapped middle; left is the side of (-uz, ux) < 0)
 KERB = {199915286: [(0, 6.0, 6.0), (20, 6.0, 5.7), (135, 5.8, 5.6), (142, 6.7, 5.7), (148, 7.3, 7.6), (152, 7.4, 8.2), (167, 7.4, 8.2), (171, 5.2, 8.2), (190, 5.0, 8.0), (197, 4.8, 7.6), (203, 4.9, 7.2), (207, 5.0, 4.4), (212, 5.1, 4.3), (215.5, 7.6, 4.3), (228, 7.6, 4.5), (231, 5.1, 4.6), (256, 5.3, 4.6), (262, 6.1, 4.5), (281, 6.2, 4.5), (292, 5.0, 4.4)],
  199915288: [(0, 4.6, 4.6), (110, 4.7, 4.7), (128, 5.4, 5.4), (140, 6.2, 7.2), (275, 6.2, 7.2), (292, 6.0, 6.1)], 2408: [(0, 4.6, 4.3), (14, 3.3, 4.2), (308, 3.4, 4.1)], 349325051: [(0, 3.4, 4.0), (455, 3.8, 4.0), (620, 4.0, 4.0), (690, 4.4, 4.9)],
@@ -115,7 +117,10 @@ def _widen():
     for r in ROADS:
         if r['id'] in KERB: r['w'] = float(np.mean([q[1] + q[2] for q in KERB[r['id']]]) / 2) * S; add.append(_between(r)); wk.append(_between(r, 1.95 * S)); continue
         if r['id'] not in WIDER: continue
-        w, mid = WIDER[r['id']]; l = r['line']; r['w'] = w * S
+        w, mid = WIDER[r['id']]; l = r['line']; w0 = r['w']; r['w'] = w * S
+        if r['id'] in (97696450, 124721767):                                     # these two are moved, not only widened: take up the old way first
+            nr = [q for q in ROADS if q is not r and not q['br'] and not q['tun'] and q['line'].distance(l) < 12]
+            for k_, e_ in (('ROAD', 0.), ('WALK', 1.95 * S)): o_ = l.buffer(w0 + e_ + .08).intersection(l.buffer(14)); P[k_] = P[k_].difference(o_).union(P[k_].intersection(o_).intersection(unary_union([q['line'].buffer(q['w'] + e_ * q['side']) for q in nr]))).buffer(0)
         if mid: a, b = l.coords[0][:2], l.coords[-1][:2]; mid = mid if Point(a).distance(Point(mid[0])) < Point(a).distance(Point(mid[-1])) else mid[::-1]; r['line'] = LineString(chaikin([a, *mid, b], 2))
         add.append(r['line'].buffer(r['w'], quad_segs=6)); wk.append(r['line'].buffer(r['w'] + 1.95 * S, quad_segs=6, cap_style=1))
     add = unary_union(add); z = add.buffer(9); z2 = add.buffer(16); P['ROAD'] = P['ROAD'].difference(z).union(P['ROAD'].intersection(z2).union(add).buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6).intersection(z)).buffer(.01).buffer(-.01); P['WALK'] = unary_union([P['WALK'], *wk]); return z, unary_union(wk)
