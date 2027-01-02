@@ -105,6 +105,17 @@ MIDS = {62046865: [(-199.5, 911.0), (-188.6, 919.9), (-177.6, 930.9), (-163.5, 9
 for r in ROADS:
     if r['id'] in MIDS: r['line'] = LineString(chaikin([tuple(r['line'].coords[0][:2]), *MIDS[r['id']], tuple(r['line'].coords[-1][:2])], 2))
 HATCH = {199915286: [(138, 186)]}                                          # where the middle of the road is hatched, so no dashes up it
+# Boquhanran Road goes under the canal in a brick pend: one narrow lane, a pavement on the railway side only. Its three pieces share one middle line, moved over from the map's
+PENDW = (62046707, 62046724, 1529681894); PENDS = {62046707: (1.25, .15), 62046724: (1.25, .15), 1529681894: (1.25, .15)}
+def _pendline():
+    from shapely.ops import linemerge, substring
+    R = {r['id']: r for r in ROADS if r['id'] in PENDW}
+    if len(R) < 3: return None
+    L = linemerge([LineString([q[:2] for q in R[i]['line'].coords]) for i in PENDW]); L = L if L.coords[0][1] < L.coords[-1][1] else LineString(list(L.coords)[::-1]); cut = [L.project(Point(-71.3, 1267.9)), L.project(Point(-84.0, 1290.4))]; D = np.linspace(0, L.length, int(L.length / 1.5)); o = -.85 * np.interp(D, [0, 6, 18, L.length - 14, L.length - 3, L.length], [0, 0, 1, 1, 0, 0]); c = []
+    for d, k in zip(D, o): a, b = np.array(L.interpolate(max(0, d - 1.5)).coords[0]), np.array(L.interpolate(min(L.length, d + 1.5)).coords[0]); u = (b - a) / np.linalg.norm(b - a); p = np.array(L.interpolate(d).coords[0]); c.append(tuple(p + np.array([-u[1], u[0]]) * k))
+    M = LineString(c); m = [M.project(Point(L.interpolate(v).coords[0])) for v in cut]; R[62046707]['line'], R[62046724]['line'], R[1529681894]['line'] = substring(M, 0, m[0]), substring(M, m[0], m[1]), substring(M, m[1], M.length); R[62046724]['tun'] = False; return M
+PENDM = _pendline()
+if PENDM is not None: KERB.update({62046707: [(0, 3.2, 3.2), (6, 3.1, 3.1), (20, 1.85, 1.85), (60, 1.85, 1.85)], 62046724: [(0, 1.85, 1.85), (30, 1.85, 1.85)], 1529681894: [(0, 1.85, 1.85), (30, 1.85, 1.85), (43, 2.9, 2.9), (50, 3.2, 3.2)]})
 def kerbo(r, d, sg):
     """how far the kerb is from the mapped middle at d along, on the side sg (+1 towards (-uz, ux))"""
     k = KERB.get(r['id'])
@@ -114,11 +125,15 @@ def _between(r, extra=0.):
     """the road between its two kerbs, or with the pavements when extra is given"""
     l = r['line']; ds = sorted({float(v) for v in np.linspace(0, l.length, max(2, int(l.length / 1.5)))} | {min(l.length, float(q[0])) for q in KERB[r['id']]}); A, B = [], []
     for d in ds:
-        p = np.array(l.interpolate(d).coords[0][:2]); u = np.array(l.interpolate(min(l.length, d + 1.5)).coords[0][:2]) - np.array(l.interpolate(max(0, d - 1.5)).coords[0][:2]); u = u / np.linalg.norm(u); n = np.array([-u[1], u[0]]); A.append(p - n * (kerbo(r, d, -1) + extra)); B.append(p + n * (kerbo(r, d, 1) + extra))
+        p = np.array(l.interpolate(d).coords[0][:2]); u = np.array(l.interpolate(min(l.length, d + 1.5)).coords[0][:2]) - np.array(l.interpolate(max(0, d - 1.5)).coords[0][:2]); u = u / np.linalg.norm(u); n = np.array([-u[1], u[0]]); e0, e1 = extra if isinstance(extra, tuple) else (extra, extra); A.append(p - n * (kerbo(r, d, -1) + e0)); B.append(p + n * (kerbo(r, d, 1) + e1))
     return unary_union([Polygon([A[i], A[i + 1], B[i + 1], B[i]]).buffer(.02) for i in range(len(A) - 1)]).buffer(.05).buffer(-.05)
 def _widen():
     add, wk = [], []
     for r in ROADS:
+        if r['id'] in PENDS:                                                     # narrower than the map has it: the old road and pavements are taken up first
+            nr = [q for q in ROADS if q['id'] not in PENDS and not q['br'] and not q['tun'] and q['line'].distance(r['line']) < 14]; z_ = r['line'].buffer(8.5, cap_style=2)
+            for k_, e_ in (('ROAD', 0.), ('WALK', 1.95 * S)): P[k_] = P[k_].difference(z_).union(P[k_].intersection(z_).intersection(unary_union([q['line'].buffer(q['w'] + e_ * q['side']) for q in nr]))).buffer(0)
+            r['w'] = float(np.mean([q[1] + q[2] for q in KERB[r['id']]]) / 2) * S; add.append(_between(r)); wk.append(_between(r, tuple(v * S for v in PENDS[r['id']]))); continue
         if r['id'] in KERB: r['w'] = float(np.mean([q[1] + q[2] for q in KERB[r['id']]]) / 2) * S; add.append(_between(r)); wk.append(_between(r, 1.95 * S)); continue
         if r['id'] not in WIDER: continue
         w, mid = WIDER[r['id']]; l = r['line']; w0 = r['w']; r['w'] = w * S

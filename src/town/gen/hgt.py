@@ -116,6 +116,27 @@ def _cutting(ids, x0, x1, flat=4.95, run=1.5):
                 if H[j, i] > c + .03: H[j, i] = c + .03 + (H[j, i] - c - .03) * max(0., (d - flat) / run)
 H0_ = H.copy(); _cutting((412510502,), -1608, -1512); del H0_
 _repad((1389917115, 1389917116, 9100000101, 9100000102, 9100000103, 9100000104, 9100000105, 9100000106), -1722, 222, -1632, 292)
+PEND0, PEND1 = 52.3, 83.4; PENDE, PENDO = (-2.30, 1.52), (-3.75, 3.0)        # where the pend begins and ends along the lane, its walls to either side of the middle, and how far its lid reaches
+PENDF = [(0, 7.3), (9, 6.9), (18, 6.2), (27, 5.35), (36, 4.65), (42, 4.15), (48, 3.72), (52, 3.52), (60, 3.42), (78, 3.5), (84, 3.75), (93, 3.95), (99, 4.3), (108, 4.8), (117, 5.2), (126, 5.55), (140, 5.3)]
+def pendy(d): return float(np.interp(d, *zip(*PENDF)) - 57.5) * S
+def pendat(d, o):
+    """a spot in the pend's own measure: d along the lane from the north, o to the west of its middle"""
+    p = np.array(PENDM.interpolate(d).coords[0]); a, b = np.array(PENDM.interpolate(max(0, d - 1.)).coords[0]), np.array(PENDM.interpolate(min(PENDM.length, d + 1.)).coords[0]); u = (b - a) / np.linalg.norm(b - a); return p + np.array([-u[1], u[0]]) * o
+def _pend():
+    """Boquhanran Road drops between two walls and goes under the canal: the lane keeps the level the survey gives at both ends, and the banks beside it stand where they stand"""
+    import lid; x0, z0, x1, z1 = PENDM.bounds; c = np.array(PENDM.coords); T = cKDTree(np.array([PENDM.interpolate(v).coords[0] for v in np.arange(0, PENDM.length, .25)])); H0 = H.copy(); W_ = unary_union([q.buffer(1.) for q, lv, kd in CWATER if q.distance(PENDM) < 20])
+    for j in range(int(z0 - HZ) - 14, int(z1 - HZ) + 15):
+        for i in range(int(x0 - HX) - 14, int(x1 - HX) + 15):
+            p = np.array((i + HX, j + HZ), float); dd, k = T.query(p)
+            if dd > 13: continue
+            d = k * .25; a, b = np.array(PENDM.interpolate(max(0, d - 1.)).coords[0]), np.array(PENDM.interpolate(min(PENDM.length, d + 1.)).coords[0]); u = (b - a) / np.linalg.norm(b - a); o = float((p - np.array(PENDM.interpolate(d).coords[0])) @ np.array([-u[1], u[0]])); e = np.clip((d - 9) / 9, 0, 1) * np.clip((PENDM.length - 10 - d) / 9, 0, 1)
+            if e <= 0: continue
+            g = float(lid.gd_at(p[:1], p[1:])[0]); g = Y_(g) if np.isfinite(g) else H0[j, i]; t = np.clip((13 - dd) / 5, 0, 1); bank = H0[j, i] if W_.contains(Point(p)) else H0[j, i] * (1 - t) + g * t
+            y = pendy(d) if PENDO[0] - .05 < o < PENDO[1] + .05 else max(bank, pendy(d)) if o > 0 or d > 80 else bank
+            if o < PENDO[0] - .05 and PEND0 - 4 > d > 20: y = min(bank, pendy(d) + .1) if o > PENDO[0] - .8 else bank      # the railway side falls away behind the wall
+            H[j, i] = H0[j, i] * (1 - e) + y * e
+Y_ = lambda m: (m - 57.5) * S
+if PENDM is not None: _pend()
 _SW, _ST = SHELF['wall'], SHELF['ter']; from shapely import prepare as _prep; _prep(_ST); _SB = (418, -112, 504, -62)
 _WL = [(_SW, _ST, _SB)] + [(l, t, (l.bounds[0] - 1.6, l.bounds[1] - 1.6, l.bounds[2] + 1.6, l.bounds[3] + 1.6)) for l, t, *_ in TWALL]; [_prep(t) for _, t, _ in _WL]
 def _side(x, z):

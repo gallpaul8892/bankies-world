@@ -3,13 +3,16 @@ from cblooks import PB
 P6 = lambda h: P5(h)[0]
 def tri_(c, pts, mat, col, dens=6, two=True): c.w.poly(mat, pts, col, dirt=.45, dens=dens, two=two)
 def up_(pts): return pts if np.cross(np.subtract(pts[1], pts[0]), np.subtract(pts[2], pts[0]))[1] > 0 else pts[::-1]
+import re
 _GLY = {}
 def glyphs(text, font, size=100, bold=0, it=0):
     """the outline of some lettering as polygons, in units of the letter size, y up"""
     k = (text, font, bold, it)
     if k not in _GLY:
-        import cairocffi as C; x = C.Context(C.ImageSurface(C.FORMAT_A8, 8, 8)); x.select_font_face(font, it, bold); x.set_font_size(size); x.set_tolerance(.9); x.text_path(text); R_, cur = [], []
-        for t, p in x.copy_path_flat():
+        import cairocffi as C; x = C.Context(C.ImageSurface(C.FORMAT_A8, 8, 8)); x.select_font_face(font, it, bold); x.set_font_size(size); x.set_tolerance(.9); R_, cur, path, adv = [], [], [], 0.
+        for w in re.findall(r'\S+\s*|\s+', text):                                 # a word at a time: cairo drops whatever runs on past ten ems or so
+            x.new_path(); x.move_to(0, 0); x.text_path(w); path += [(t, (p[0] + adv, p[1]) if p else p) for t, p in x.copy_path_flat()]; adv += x.text_extents(w)[4]
+        for t, p in path:
             if t == C.PATH_MOVE_TO: cur = [p]
             elif t == C.PATH_LINE_TO: cur.append(p)
             elif t == C.PATH_CLOSE_PATH and len(cur) > 2: R_.append(cur); cur = []

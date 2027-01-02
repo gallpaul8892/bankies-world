@@ -280,21 +280,27 @@ def flat_tri(g, area=30):
 def water(s):
     W = s.w; r = random.Random(s.I * 5 + s.J)
     for g, y, kd in s.water:
-        big = kd == 'river'
+        big = kd == 'river'; gF = g
+        if 'PLID' in globals() and not big and PLID.intersects(g):                # over the pend the water is lit for itself: the ground's own light there belongs to the lane beneath
+            q = g.intersection(PLID).intersection(s.box.buffer(.03, join_style=2))
+            for v, t in (flat_tri(q, 14) if q.area > .3 else []):
+                x0_, z0_, x1_, z1_ = q.bounds; P3 = np.stack([v[:, 0], np.full(len(v), y), v[:, 1]], 1); f = np.cross(P3[t[:, 1]] - P3[t[:, 0]], P3[t[:, 2]] - P3[t[:, 0]])[:, 1] < 0; t = np.where(f[:, None], t[:, ::-1], t); pt = W.patch(np.array([x0_, y, z1_]), np.array([x1_ - x0_, 0, 0]), np.array([0, 0, z0_ - z1_]), 2.5); W.mesh('canal').add(P3, Y, np.stack([v[:, 0], -v[:, 1]], 1) * .6, (.030, .030, .022), 0, pt, t); W.mesh('mud').add(P3 - [0, .75, 0], Y, np.stack([v[:, 0], -v[:, 1]], 1), (.045, .040, .032), .6, pt, t)
+            g = g.difference(PLID)
         for v, t in flat_tri(g.intersection(s.box.buffer(.03, join_style=2)), 60 if big else 14):
             P3 = np.stack([v[:, 0], np.full(len(v), y), v[:, 1]], 1); f = np.cross(P3[t[:, 1]] - P3[t[:, 0]], P3[t[:, 2]] - P3[t[:, 0]])[:, 1] < 0; t = np.where(f[:, None], t[:, ::-1], t); W.mesh('river' if big else 'canal').add(P3, Y, np.stack([v[:, 0], -v[:, 1]], 1) * (.35 if big else .6), (.022, .030, .034) if big else (.030, .030, .022), 0, 'g', t)
             B3 = P3 - [0, 1.0 if big else .75, 0]; W.mesh('mud').add(B3, Y, np.stack([v[:, 0], -v[:, 1]], 1), (.045, .040, .032), .6, 'g', t)
         # the bank or quay: a wall from the land's edge down into the water, coped where it's a quay
-        for l in parts(g.boundary.difference(s.big.boundary.buffer(.3)).intersection(s.box.buffer(.02))):
+        for l in parts(gF.boundary.difference(s.big.boundary.buffer(.3)).intersection(s.box.buffer(.02))):
             c = np.array(segmentize(l, 3.).coords)[:, :2]; hi = np.array([s.yoff(*p) for p in c]); quay = big and np.median(hi) > y + 1.1 * S; mat, col = ('plain', V((.24, .235, .22), r, .1)) if quay else ('rubble2', V((.135, .115, .085), r, .15))
             for a, b, ya, yb in zip(c, c[1:], hi, hi[1:]):
                 if np.linalg.norm(b - a) < .04: continue
-                m = (a + b) / 2; u = (b - a) / np.linalg.norm(b - a); n = np.array([-u[1], u[0]]); wet = g.contains(Point(m + n * .12)); n = n if wet else -n; ya, yb = max(ya, y + .05), max(yb, y + .05); lo_ = y - .8; q = [(a[0], lo_, a[1]), (b[0], lo_, b[1]), (b[0], yb, b[1]), (a[0], ya, a[1])]; nv = np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0])); q = q if nv[0] * n[0] + nv[2] * n[1] > 0 else q[::-1]; W.poly(mat, q, col, None, .8, dens=3)
+                m = (a + b) / 2; u = (b - a) / np.linalg.norm(b - a); n = np.array([-u[1], u[0]]); wet = gF.contains(Point(m + n * .12)); n = n if wet else -n; ya, yb = max(ya, y + .05), max(yb, y + .05); lo_ = y - .8; q = [(a[0], lo_, a[1]), (b[0], lo_, b[1]), (b[0], yb, b[1]), (a[0], ya, a[1])]; nv = np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0])); q = q if nv[0] * n[0] + nv[2] * n[1] > 0 else q[::-1]; W.poly(mat, q, col, None, .8, dens=3)
                 if quay:
                     e = [a + n * .04, b + n * .04, b - n * .55, a - n * .55]; z = [(p[0], h + .035, p[1]) for p, h in zip(e, (ya, yb, yb, ya))]; z = z if np.cross(np.subtract(z[1], z[0]), np.subtract(z[2], z[0]))[1] > 0 else z[::-1]; W.poly('plain', z, (.33, .32, .30), None, .5, dens=4); z = [(e[0][0], ya - .16, e[0][1]), (e[1][0], yb - .16, e[1][1]), (e[1][0], yb + .035, e[1][1]), (e[0][0], ya + .035, e[0][1])]; nv = np.cross(np.subtract(z[1], z[0]), np.subtract(z[2], z[0])); z = z if nv[0] * n[0] + nv[2] * n[1] > 0 else z[::-1]; W.poly('plain', z, (.33, .32, .30), None, .5, dens=4)
             ln = LineString(c)
+            if 'PLID' in globals() and ln.intersects(PLID): c = None; lns = [q for q in parts(ln.difference(PLID)) if q.length > .3]; [W.solids.append([list(map(float, p[:2])), list(map(float, q[:2]))]) for z_ in lns for p, q in zip(list(z_.simplify(.2).coords), list(z_.simplify(.2).coords)[1:])]; continue      # nothing stops you in the pend beneath
             if quay:
-                k = len(c) // 2; e = (c[-1] - c[0]) / (np.linalg.norm(c[-1] - c[0]) + 1e-9) if len(c) < 3 else (c[k] - c[k - 1]) / (np.linalg.norm(c[k] - c[k - 1]) + 1e-9); m = (c[k] + c[k - 1]) / 2; sd = 'left' if not g.contains(Point(m + np.array([-e[1], e[0]]) * .2)) else 'right'
+                k = len(c) // 2; e = (c[-1] - c[0]) / (np.linalg.norm(c[-1] - c[0]) + 1e-9) if len(c) < 3 else (c[k] - c[k - 1]) / (np.linalg.norm(c[k] - c[k - 1]) + 1e-9); m = (c[k] + c[k - 1]) / 2; sd = 'left' if not gF.contains(Point(m + np.array([-e[1], e[0]]) * .2)) else 'right'
                 for q in parts(ln.parallel_offset(.75, sd) if ln.length > 3 else LineString()): q.length > 2 and s.panels('guard', [np.array(p) for p in q.coords], 1.1, 2.)
             else: c_ = list(ln.simplify(.2).coords); [W.solids.append([list(map(float, p[:2])), list(map(float, q[:2]))]) for p, q in zip(c_, c_[1:])]
 # ---- the railway: ballast, sleepers, rails, wires, and a fence each side
